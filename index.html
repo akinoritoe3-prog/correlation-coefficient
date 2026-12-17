@@ -1,1 +1,865 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>相関係数・変量変換シミュレーター（高校数学Ⅰ）</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #2563eb;
+      --teal: #0d9488;
+      --teal-bg: #f0fdfa;
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --rose: #e11d48;
+      --rose-bg: #fff1f2;
+    }
 
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    sub {
+      font-size: 0.7em;
+      line-height: 0;
+      vertical-align: -0.28em;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      padding: 10px 14px;
+      gap: 10px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 16px;
+      flex-shrink: 0;
+    }
+
+    header h1 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    header h1 span.badge {
+      font-size: 11px;
+      background: #dbeafe;
+      color: #1d4ed8;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+
+    button:hover {
+      background: #e2e8f0;
+    }
+
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    button.primary:hover {
+      background: #1d4ed8;
+    }
+
+    .main {
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      gap: 10px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .card-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 4px;
+    }
+
+    .control-group {
+      margin-bottom: 8px;
+    }
+
+    .control-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .val-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: #f1f5f9;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+      color: var(--primary);
+      font-weight: 700;
+      min-width: 48px;
+      text-align: right;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      height: 16px;
+    }
+
+    .formula-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.6;
+      color: #0f172a;
+    }
+
+    .preset-row {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .preset-row button {
+      flex: 1;
+      padding: 3px 6px;
+      font-size: 11px;
+    }
+
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    .charts-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      flex-shrink: 0;
+    }
+
+    .chart-header h2 {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .chart-r {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #eff6ff;
+      color: var(--primary);
+    }
+
+    .canvas-wrap {
+      flex: 1;
+      min-height: 200px;
+      position: relative;
+      width: 100%;
+    }
+
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .bottom-row {
+      display: grid;
+      grid-template-columns: 1.05fr 1.25fr;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .verdict-box {
+      border-radius: 10px;
+      padding: 12px 16px;
+      border: 2px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+
+    .verdict-box.pos {
+      background: var(--teal-bg);
+      border-color: var(--teal);
+      color: #0f766e;
+    }
+
+    .verdict-box.neg {
+      background: var(--amber-bg);
+      border-color: var(--amber);
+      color: #b45309;
+    }
+
+    .verdict-box.undef {
+      background: var(--rose-bg);
+      border-color: var(--rose);
+      color: #be123c;
+    }
+
+    .verdict-title {
+      display: block;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      line-height: 1.3;
+    }
+
+    .verdict-title .eq-highlight {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.75);
+      border: 1.5px solid currentColor;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 19px;
+      font-weight: 800;
+    }
+
+    .verdict-title sub {
+      font-size: 0.62em;
+      vertical-align: -0.32em;
+      margin-left: 1px;
+    }
+
+    .verdict-desc {
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.45;
+    }
+
+    .stats-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    th, td {
+      padding: 4px 6px;
+      text-align: right;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    th:first-child, td:first-child {
+      text-align: left;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    td.mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 600;
+    }
+
+    .hint {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    @media (max-width: 900px) {
+      html, body {
+        overflow: auto;
+        height: auto;
+      }
+      .app {
+        height: auto;
+      }
+      .main, .charts-row, .bottom-row {
+        grid-template-columns: 1fr;
+      }
+      .canvas-wrap {
+        height: 260px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>
+        相関係数・変量変換シミュレーター
+        <span class="badge">高校数学Ⅰ・データの分析</span>
+      </h1>
+      <div class="header-actions">
+        <span class="hint">データ個数 n = 50 / 目盛り固定 (-100〜200)</span>
+        <button id="btnRegen">データ再生成</button>
+        <button id="btnReset" class="primary">リセット</button>
+      </div>
+    </header>
+
+    <div class="main">
+      <aside class="sidebar">
+        <div class="card">
+          <div class="card-title">① 元の変量 (x, y) の設定</div>
+          <div class="control-group">
+            <div class="control-label">
+              <span>相関係数 r<sub>xy</sub></span>
+              <span class="val-badge" id="valR">0.70</span>
+            </div>
+            <input type="range" id="sliderR" min="-1" max="1" step="0.01" value="0.70" />
+            <div class="preset-row">
+              <button data-r="-1">-1</button>
+              <button data-r="-0.7">-0.7</button>
+              <button data-r="0">0</button>
+              <button data-r="0.7">0.7</button>
+              <button data-r="1">1</button>
+            </div>
+          </div>
+          <p class="hint">
+            ※元のデータは平均50・標準偏差15に固定し、指定した r<sub>xy</sub> に厳密に一致するよう生成しています。
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-title">② 変量変換の係数設定</div>
+          <div class="formula-box" id="formulaDisplay">
+            z = 1.0x + 0<br />
+            w = 1.0y + 0
+          </div>
+          <div style="margin-top: 10px;">
+            <div class="control-group">
+              <div class="control-label">
+                <span>a（xの倍率）</span>
+                <span class="val-badge" id="valA">1.0</span>
+              </div>
+              <input type="range" id="sliderA" min="-3" max="3" step="0.1" value="1" />
+            </div>
+            <div class="control-group">
+              <div class="control-label">
+                <span>b（xの平行移動）</span>
+                <span class="val-badge" id="valB">0</span>
+              </div>
+              <input type="range" id="sliderB" min="-100" max="100" step="1" value="0" />
+            </div>
+            <div class="control-group">
+              <div class="control-label">
+                <span>c（yの倍率）</span>
+                <span class="val-badge" id="valC">1.0</span>
+              </div>
+              <input type="range" id="sliderC" min="-3" max="3" step="0.1" value="1" />
+            </div>
+            <div class="control-group">
+              <div class="control-label">
+                <span>d（yの平行移動）</span>
+                <span class="val-badge" id="valD">0</span>
+              </div>
+              <input type="range" id="sliderD" min="-100" max="100" step="1" value="0" />
+            </div>
+          </div>
+          <div class="preset-row" style="margin-top: 8px;">
+            <button data-preset="pos">ac &gt; 0 例</button>
+            <button data-preset="neg">ac &lt; 0 例</button>
+            <button data-preset="shift">平行移動のみ</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">確認のポイント</div>
+          <p class="hint" style="line-height: 1.55;">
+            ・2つのグラフの<strong>目盛りは同じ（-100〜200）で固定</strong>しています。<br />
+            ・<strong>平行移動（b, d）</strong>では点の集まりがそのまま移動し、相関係数は変わりません。<br />
+            ・<strong>拡大縮小（|a|, |c|）</strong>では広がり方が変わりますが、相関係数の大きさは変わりません。<br />
+            ・<strong>ac &lt; 0</strong> のとき、グラフが反転し相関係数の符号が逆になります。
+          </p>
+        </div>
+      </aside>
+
+      <section class="workspace">
+        <div class="charts-row">
+          <div class="chart-card">
+            <div class="chart-header">
+              <h2>元の散布図 (x, y)</h2>
+              <span class="chart-r" id="badgeRxy">r<sub>xy</sub> = 0.70</span>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="canvasXY"></canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header">
+              <h2>変換後の散布図 (z, w)</h2>
+              <span class="chart-r" id="badgeRzw">r<sub>zw</sub> = 0.70</span>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="canvasZW"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="bottom-row">
+          <div class="verdict-box pos" id="verdictBox">
+            <div class="verdict-title" id="verdictTitle">
+              ac &gt; 0 のため <span class="eq-highlight">r<sub>zw</sub> = r<sub>xy</sub></span>
+            </div>
+            <div class="verdict-desc" id="verdictDesc">
+              a と c が同符号のとき、正負の向きは保たれるため相関係数は変わりません。
+            </div>
+          </div>
+
+          <div class="stats-card">
+            <table>
+              <thead>
+                <tr>
+                  <th>統計量</th>
+                  <th>x</th>
+                  <th>z = ax+b</th>
+                  <th>y</th>
+                  <th>w = cy+d</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>平均値</td>
+                  <td class="mono" id="statMeanX">-</td>
+                  <td class="mono" id="statMeanZ">-</td>
+                  <td class="mono" id="statMeanY">-</td>
+                  <td class="mono" id="statMeanW">-</td>
+                </tr>
+                <tr>
+                  <td>標準偏差</td>
+                  <td class="mono" id="statSdX">-</td>
+                  <td class="mono" id="statSdZ">-</td>
+                  <td class="mono" id="statSdY">-</td>
+                  <td class="mono" id="statSdW">-</td>
+                </tr>
+                <tr>
+                  <td>共分散 / 相関係数</td>
+                  <td class="mono" colspan="2" id="statCovXY">s<sub>xy</sub> = - / r = -</td>
+                  <td class="mono" colspan="2" id="statCovZW">s<sub>zw</sub> = - / r = -</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const N = 50;
+    const AXIS_MIN = -100;
+    const AXIS_MAX = 200;
+    const AXIS_STEP = 50;
+
+    let baseU = [];
+    let baseV = [];
+
+    const el = (id) => document.getElementById(id);
+
+    const sliders = {
+      r: el("sliderR"),
+      a: el("sliderA"),
+      b: el("sliderB"),
+      c: el("sliderC"),
+      d: el("sliderD"),
+    };
+
+    function randNormal() {
+      let u = 0, v = 0;
+      while (u === 0) u = Math.random();
+      while (v === 0) v = Math.random();
+      return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+    }
+
+    function mean(arr) {
+      return arr.reduce((s, v) => s + v, 0) / arr.length;
+    }
+
+    function standardize(arr) {
+      const m = mean(arr);
+      const centered = arr.map((v) => v - m);
+      const variance = centered.reduce((s, v) => s + v * v, 0) / arr.length;
+      const sd = Math.sqrt(variance) || 1;
+      return centered.map((v) => v / sd);
+    }
+
+    function generateBaseData() {
+      const rawX = Array.from({ length: N }, () => randNormal());
+      const rawY = Array.from({ length: N }, () => randNormal());
+      const u = standardize(rawX);
+      const yStd = standardize(rawY);
+      const dot = u.reduce((s, val, i) => s + val * yStd[i], 0) / N;
+      const ortho = yStd.map((val, i) => val - dot * u[i]);
+      baseU = u;
+      baseV = standardize(ortho);
+    }
+
+    function calcStats(xs, ys) {
+      const mx = mean(xs);
+      const my = mean(ys);
+      let sxx = 0, syy = 0, sxy = 0;
+      for (let i = 0; i < xs.length; i++) {
+        const dx = xs[i] - mx;
+        const dy = ys[i] - my;
+        sxx += dx * dx;
+        syy += dy * dy;
+        sxy += dx * dy;
+      }
+      sxx /= xs.length;
+      syy /= xs.length;
+      sxy /= xs.length;
+      const sx = Math.sqrt(sxx);
+      const sy = Math.sqrt(syy);
+      const r = sx === 0 || sy === 0 ? null : sxy / (sx * sy);
+      return { mx, my, sx, sy, sxy, r };
+    }
+
+    function drawScatter(canvas, xs, ys, xLabel, yLabel, pointColor, showTrend) {
+      const wrap = canvas.parentElement;
+      const rect = wrap.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const width = Math.max(240, Math.floor(rect.width) || 300);
+      const height = Math.max(200, Math.floor(rect.height) || 240);
+
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+
+      const pad = { top: 18, right: 20, bottom: 32, left: 46 };
+      const plotW = width - pad.left - pad.right;
+      const plotH = height - pad.top - pad.bottom;
+
+      const minX = AXIS_MIN;
+      const maxX = AXIS_MAX;
+      const minY = AXIS_MIN;
+      const maxY = AXIS_MAX;
+
+      const toX = (v) => pad.left + ((v - minX) / (maxX - minX)) * plotW;
+      const toY = (v) => pad.top + plotH - ((v - minY) / (maxY - minY)) * plotH;
+
+      ctx.font = "11px ui-monospace, monospace";
+      for (let v = minX; v <= maxX; v += AXIS_STEP) {
+        const px = toX(v);
+        ctx.strokeStyle = v === 0 ? "#64748b" : "#e2e8f0";
+        ctx.lineWidth = v === 0 ? 1.5 : 1;
+        ctx.beginPath();
+        ctx.moveTo(px, pad.top);
+        ctx.lineTo(px, pad.top + plotH);
+        ctx.stroke();
+
+        ctx.fillStyle = "#475569";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.fillText(String(v), px, pad.top + plotH + 4);
+      }
+
+      for (let v = minY; v <= maxY; v += AXIS_STEP) {
+        const py = toY(v);
+        ctx.strokeStyle = v === 0 ? "#64748b" : "#e2e8f0";
+        ctx.lineWidth = v === 0 ? 1.5 : 1;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, py);
+        ctx.lineTo(pad.left + plotW, py);
+        ctx.stroke();
+
+        ctx.fillStyle = "#475569";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(v), pad.left - 6, py);
+      }
+
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(pad.left, pad.top, plotW, plotH);
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 12px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.fillText(xLabel, pad.left + plotW / 2, height - 2);
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillText(yLabel, 6, 4);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(pad.left, pad.top, plotW, plotH);
+      ctx.clip();
+
+      const st = calcStats(xs, ys);
+      if (showTrend && st.sx > 0) {
+        const slope = st.sxy / (st.sx * st.sx);
+        const intercept = st.my - slope * st.mx;
+        ctx.strokeStyle = pointColor;
+        ctx.globalAlpha = 0.45;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(toX(minX), toY(slope * minX + intercept));
+        ctx.lineTo(toX(maxX), toY(slope * maxX + intercept));
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      ctx.fillStyle = pointColor;
+      ctx.globalAlpha = 0.85;
+      for (let i = 0; i < xs.length; i++) {
+        const px = toX(xs[i]);
+        const py = toY(ys[i]);
+        ctx.beginPath();
+        ctx.arc(px, py, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function fmtNum(val, digits = 2) {
+      return val.toFixed(digits);
+    }
+
+    function update() {
+      if (baseU.length === 0) generateBaseData();
+
+      const rTarget = parseFloat(sliders.r.value);
+      const a = parseFloat(sliders.a.value);
+      const b = parseFloat(sliders.b.value);
+      const c = parseFloat(sliders.c.value);
+      const d = parseFloat(sliders.d.value);
+
+      el("valR").textContent = fmtNum(rTarget, 2);
+      el("valA").textContent = fmtNum(a, 1);
+      el("valB").textContent = b >= 0 ? `+${b}` : `${b}`;
+      el("valC").textContent = fmtNum(c, 1);
+      el("valD").textContent = d >= 0 ? `+${d}` : `${d}`;
+
+      const signB = b >= 0 ? `+ ${b}` : `- ${Math.abs(b)}`;
+      const signD = d >= 0 ? `+ ${d}` : `- ${Math.abs(d)}`;
+      el("formulaDisplay").innerHTML =
+        `z = ${fmtNum(a, 1)}x ${signB}<br />w = ${fmtNum(c, 1)}y ${signD}`;
+
+      const orthoWeight = Math.sqrt(Math.max(0, 1 - rTarget * rTarget));
+      const xs = baseU.map((u) => 50 + 15 * u);
+      const ys = baseU.map((u, i) => 50 + 15 * (rTarget * u + orthoWeight * baseV[i]));
+
+      const zs = xs.map((x) => a * x + b);
+      const ws = ys.map((y) => c * y + d);
+
+      const stXY = calcStats(xs, ys);
+      const stZW = calcStats(zs, ws);
+
+      const box = el("verdictBox");
+      const title = el("verdictTitle");
+      const desc = el("verdictDesc");
+      let zwColor = "#0d9488";
+
+      box.className = "verdict-box";
+      if (a === 0 || c === 0) {
+        box.classList.add("undef");
+        zwColor = "#e11d48";
+        title.innerHTML = `a = 0 または c = 0 のため <span class="eq-highlight">定義なし</span>`;
+        desc.innerHTML = `標準偏差が 0 になるため、分母が 0 となり相関係数 r<sub>zw</sub> は定義できません。`;
+      } else if (a * c > 0) {
+        box.classList.add("pos");
+        zwColor = "#0d9488";
+        title.innerHTML = `ac &gt; 0 のため <span class="eq-highlight">r<sub>zw</sub> = r<sub>xy</sub></span>`;
+        desc.innerHTML = `a (${fmtNum(a,1)}) と c (${fmtNum(c,1)}) が同符号なので、相関係数はそのまま ${fmtNum(stZW.r, 2)} です。`;
+      } else {
+        box.classList.add("neg");
+        zwColor = "#d97706";
+        title.innerHTML = `ac &lt; 0 のため <span class="eq-highlight">r<sub>zw</sub> = -r<sub>xy</sub></span>`;
+        desc.innerHTML = `a (${fmtNum(a,1)}) と c (${fmtNum(c,1)}) が異符号なので、散布図が反転し相関係数の符号が逆 (${fmtNum(stZW.r, 2)}) になります。`;
+      }
+
+      el("badgeRxy").innerHTML = `r<sub>xy</sub> = ${fmtNum(stXY.r, 2)}`;
+      el("badgeRzw").innerHTML =
+        stZW.r === null ? "r<sub>zw</sub> = 定義なし" : `r<sub>zw</sub> = ${fmtNum(stZW.r, 2)}`;
+
+      el("statMeanX").textContent = fmtNum(stXY.mx, 1);
+      el("statMeanZ").textContent = fmtNum(stZW.mx, 1);
+      el("statMeanY").textContent = fmtNum(stXY.my, 1);
+      el("statMeanW").textContent = fmtNum(stZW.my, 1);
+
+      el("statSdX").textContent = fmtNum(stXY.sx, 1);
+      el("statSdZ").textContent = fmtNum(stZW.sx, 1);
+      el("statSdY").textContent = fmtNum(stXY.sy, 1);
+      el("statSdW").textContent = fmtNum(stZW.sy, 1);
+
+      el("statCovXY").innerHTML =
+        `s<sub>xy</sub> = ${fmtNum(stXY.sxy, 1)} / r = ${fmtNum(stXY.r, 2)}`;
+      el("statCovZW").innerHTML =
+        `s<sub>zw</sub> = ${fmtNum(stZW.sxy, 1)} / r = ${stZW.r === null ? "なし" : fmtNum(stZW.r, 2)}`;
+
+      drawScatter(el("canvasXY"), xs, ys, "x", "y", "#2563eb", true);
+      drawScatter(el("canvasZW"), zs, ws, "z", "w", zwColor, stZW.r !== null);
+    }
+
+    Object.values(sliders).forEach((s) => s.addEventListener("input", update));
+
+    el("btnRegen").addEventListener("click", () => {
+      generateBaseData();
+      update();
+    });
+
+    el("btnReset").addEventListener("click", () => {
+      sliders.r.value = 0.7;
+      sliders.a.value = 1;
+      sliders.b.value = 0;
+      sliders.c.value = 1;
+      sliders.d.value = 0;
+      update();
+    });
+
+    document.querySelectorAll("[data-r]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        sliders.r.value = btn.dataset.r;
+        update();
+      });
+    });
+
+    document.querySelectorAll("[data-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const p = btn.dataset.preset;
+        if (p === "pos") {
+          sliders.a.value = 2; sliders.b.value = -20;
+          sliders.c.value = 1.5; sliders.d.value = -10;
+        } else if (p === "neg") {
+          sliders.a.value = -1.5; sliders.b.value = 120;
+          sliders.c.value = 1.5; sliders.d.value = -10;
+        } else if (p === "shift") {
+          sliders.a.value = 1; sliders.b.value = 60;
+          sliders.c.value = 1; sliders.d.value = -60;
+        }
+        update();
+      });
+    });
+
+    window.addEventListener("resize", update);
+
+    document.addEventListener("DOMContentLoaded", () => {
+      generateBaseData();
+      requestAnimationFrame(update);
+    });
+  </script>
+</body>
+</html>
